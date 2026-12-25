@@ -26,11 +26,11 @@ Based on [FEAR2-Recomp](https://github.com/Hostility554/FEAR2-Recomp), which bui
 
 Captured from the port running on a real Switch 2.
 
-![F.E.A.R. performance test on Switch 2: 58 FPS average, 100% above 40 FPS](docs/images/performance.jpg)
+![F.E.A.R. main menu on Switch 2](docs/images/title.jpg)
 
-| Alley | Rooftops |
+| Rooftops | Paxton Fettel |
 |---|---|
-| ![Alley gameplay](docs/images/alley.jpg) | ![Rooftop gameplay](docs/images/rooftop.jpg) |
+| ![Rooftop gameplay](docs/images/rooftop.jpg) | ![Paxton Fettel cutscene](docs/images/fettel.jpg) |
 
 ## Status
 
