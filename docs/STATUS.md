@@ -610,3 +610,38 @@ under the SD data folder; FEAR 2 address-keyed save stats removed.
 ## Sound on by default (NRO 886137c8, release prep)
 - SndDrv.dll was only loaded with FEAR1_SOUND=1 in env.txt (staged env.txt had it; a fresh release install has no
   env.txt, so it would have been silent). Now on unless FEAR1_SOUND=0 (shims/kernel32/process.cpp).
+
+## Published: github.com/Hostility554/FEAR-Recomp (PRIVATE), release v0.1.0 (NRO 886137c8, pre-release)
+- Clean source copy in PcGamePorter/publish/FEAR-Recomp (made by copying source dirs only: no build/, generated*,
+  assets/ box art, logs, game files); docs/STATUS.md = this file, new FEAR 1 README.md (FEAR2-Recomp format, hardware
+  screenshots in docs/images from GPU dumps) and HANDOVER.md; DXVK as submodule at b1a1c99 (same files as the old
+  local copy); core.autocrlf false so patches stay byte-exact. Commit identity: GitHub noreply address, repo-local.
+- Release zips in build/release/v0.1.0: FEAR1-installer (NRO, INSTALL.txt, prepare_game.bat/.py, pe_rebase.py,
+  arch00.py) and FEAR1-switch2 (switch/fear1/FEAR1.nro). prepare_game.py dry run: all 7 modules hash ok.
+- Repo privacy checked right before each push/upload (isPrivate=true and anonymous API 404).
+
+## Run 39 (NRO 9eb783ee, logs-run39): "very dark, like the light is off" = soft shadows (fix NRO 20d6be09)
+- GPU dump f12200: light passes blend DESTALPHA/ONE (7/2) instead of SRCALPHA/ONE (5/2, every lit dump before):
+  F.E.A.R.'s soft shadows (console var Light_ShadowBlur, value at FEAR.exe 0x56D5A4, read at 0x4F9137 / 0x516900 /
+  0x5169D2). Chain: shadow volumes into stencil (2-sided, ops KEEP/INCR/KEEP) -> ShadowBlur_CopyStencil (two
+  full-screen DPUP triangles into rt#1 alpha only: ps "def c0 1" where stencil == 0, "def c0 0" where != 0) ->
+  ShadowBlur_BlurBuffer (rt#1 as tDepthMap -> rt#2 alpha) -> lights x dest alpha. Readbacks: rt#1 alpha 0 on ~100 %,
+  rt#2 alpha 0 on 99 % -> every light x 0. Root cause of the empty mask not found (stencil non-zero almost everywhere
+  in the soft path; the same volumes work in the hard path). EchoPatch's "Nvidia rendering fix" (shadow inversion,
+  world geometry base vertex moved into the stream offset) may be related.
+- The setting was probably changed in run 38 (13 confirm presses on Advanced Computer Options cycle option values).
+- Fix: bridge.cpp apply_soft_shadows() writes Light_ShadowBlur = 0 at every present (the engine re-creates its
+  buffers on a change). FEAR1_SOFT_SHADOWS=1 keeps the game's choice. Log line "shadows: soft shadows ... turned off".
+
+## Run 40 (NRO 20d6be09, logs-run40): still dark; user maxed Graphics + Performance (fix NRO 1ec6b4db)
+- The once-per-present write of Light_ShadowBlur lost: the game sets it back every frame (four "turned off" log lines
+  within 0.2 s at boot) and the dumps still show ShadowBlur_CopyStencil + DESTALPHA light passes (185 of 466 draws
+  in the cutscene dump, mixed with stencil-tested 5/2 passes in gameplay).
+- Fix: tools/scripts/patch_global_reads.py generated 56D5A4=fear1_soft_shadows routes the renderer's four reads
+  (0x4F9137 / 0x4F915B / 0x516900 / 0x5169D2) through bridge.cpp fear1_soft_shadows(), which answers 0 unless
+  FEAR1_SOFT_SHADOWS=1. Re-run after every re-lift (README build step added). L/R tab switching confirmed working
+  (menu: advanced options ... tab 0 -> 2 of 3). Gameplay 57.8 fps at maxed settings.
+
+## Run 41 (NRO 1ec6b4db, logs-run41): user "the game looks good"
+- Soft shadows requested by the game and held off by the read hook (log at 3.7 s); clock 1689.6 MHz all session
+  (230/230); gameplay 58.1 fps, 82 % of windows at 60; no FATAL/CRASH; snddrv loaded. Published as release v0.1.0.

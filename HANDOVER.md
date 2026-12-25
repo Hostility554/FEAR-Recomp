@@ -52,10 +52,13 @@ v0.2.0; both games use Monolith's Jupiter EX engine, so most shims carry over. T
 | `FEAR1_CLOCK_RESTORE` | 1 | 0 = do not restore the CPU boost after a system pause |
 | `FEAR1_SOUND` | 1 | 0 = no audio |
 | `FEAR1_MOTION_BLUR` | 0 | Raw engine motion blur |
+| `FEAR1_SOFT_SHADOWS` | 0 | 1 lets the game use soft shadows (they render the scene unlit on this port) |
 | `RECOMP_TRACE` | 0 | 1 logs every shim call's return address |
 
 ## Open issues
 
+- Soft shadows: the stencil -> alpha mask (ShadowBlur_CopyStencil) comes out empty, so lights x 0; the renderer
+  is kept on hard shadows (`patch_global_reads.py`, `fear1_soft_shadows` in `shims/d3d9/bridge.cpp`).
 - Some surfaces and decals render as black squares (effect state / sampler setup; GPU dumps in `docs/STATUS.md`).
 - Button prompts name PC keys (FEAR 2's prompt hooks are not ported).
 - Heaviest scenes (~1000 draws) dip into the 20s: CPU bound on the game thread.

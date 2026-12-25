@@ -2041,6 +2041,25 @@ void report() {
 }  // namespace prof
 #endif
 
+// F.E.A.R. soft shadows (engine console variable Light_ShadowBlur, FEAR.exe 0x56D5A4; the Advanced Graphics "Soft
+// shadows" option sets it, and the game rewrites it every frame). The soft path copies the shadow-volume stencil into
+// render-target alpha (ShadowBlur_CopyStencil), blurs it (ShadowBlur_BlurBuffer) and multiplies every light by
+// destination alpha (blend DESTALPHA/ONE). On this port the copied mask comes out empty (run 39 GPU dump: alpha 0 on
+// 99 % of the screen), so the lights are multiplied by zero and the game looks unlit. The renderer's four reads
+// (0x4F9137 / 0x4F915B / 0x516900 / 0x5169D2) go through this function (tools/scripts/patch_global_reads.py
+// generated 56D5A4=fear1_soft_shadows), which answers 0: the hard-shadow path renders correctly. Writing the variable
+// once per present did not work (run 40: the game set it back before the next frame). FEAR1_SOFT_SHADOWS=1 keeps the
+// game's value.
+extern "C" uint32_t fear1_soft_shadows(uint32_t value) {
+    static const bool allow = [] { const char* v = std::getenv("FEAR1_SOFT_SHADOWS"); return v && v[0] == '1'; }();
+    if (allow || value == 0) return value;
+    static std::atomic<bool> logged{false};
+    if (!logged.exchange(true))
+        rt::log("shadows: soft shadows requested by the game (Light_ShadowBlur=%u); renderer uses hard shadows "
+                "(soft shadows render the scene unlit on this port; FEAR1_SOFT_SHADOWS=1 keeps them)", value);
+    return 0;
+}
+
 #if defined(__SWITCH2__)
 // Final back buffer only. Sampling uses ordinary presents and skips both
 // frames of a manual dump, including its synchronous readback time.

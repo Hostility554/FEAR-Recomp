@@ -36,7 +36,7 @@ Captured from the port running on a real Switch 2.
 
 **Playable on real Switch 2 hardware.** The campaign loads and plays: combat, AI, physics, sound (effects, music and voices), Bink video, saves and checkpoints, and controller input all work. The controller drives F.E.A.R.'s own Xbox 360 look and movement code, with aim assist presets on top. At 1280x720 it averages about 58 FPS in gameplay (60 FPS most of the time, mid-40s to 50s in heavy fights, lower in the very heaviest scenes), with a short hitch at checkpoints.
 
-Known issues: some surfaces and decals render as black squares, button prompts name PC keys, and the expansions (Extraction Point, Perseus Mandate) are not supported. The advanced option menus have their tabs on **L / R**, because the d-pad can't reach them. See [HANDOVER.md](HANDOVER.md) for the full list and [docs/STATUS.md](docs/STATUS.md) for the hardware-test log.
+Known issues: soft shadows are always off (they make the scene unlit on this port, so the option is ignored), some surfaces and decals render as black squares, button prompts name PC keys, and the expansions (Extraction Point, Perseus Mandate) are not supported. The advanced option menus have their tabs on **L / R**, because the d-pad can't reach them. See [HANDOVER.md](HANDOVER.md) for the full list and [docs/STATUS.md](docs/STATUS.md) for the hardware-test log.
 
 ### What's new in v0.1.0
 
@@ -119,9 +119,12 @@ $R lift generated-modules/snddrv.rebased.dll            --out generated-modules/
 
 # Native console look and analog movement: GameClient calls this function directly, so it gets an entry hook
 python tools/scripts/add_entry_hooks.py generated-modules/gameclient 1030A7C0=fear1_cmd_value_hook
+
+# Soft shadows render the scene unlit on this port: the renderer's reads of Light_ShadowBlur go through the host
+python tools/scripts/patch_global_reads.py generated 56D5A4=fear1_soft_shadows
 ```
 
-Re-run `add_entry_hooks.py` after every re-lift of GameClient. The archive names are matched case-insensitively; check `arch00.py list "<game>/FEARE_8.Arch00"` if a name differs.
+Re-run `add_entry_hooks.py` and `patch_global_reads.py` after every re-lift. The archive names are matched case-insensitively; check `arch00.py list "<game>/FEARE_8.Arch00"` if a name differs.
 
 ### 4. Build the NRO
 
