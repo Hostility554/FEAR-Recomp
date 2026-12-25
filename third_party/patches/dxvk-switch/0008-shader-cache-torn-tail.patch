@@ -1,0 +1,87 @@
+--- a/src/dxvk/dxvk_shader_cache.cpp
++++ b/src/dxvk/dxvk_shader_cache.cpp
+@@ -221,19 +221,40 @@
+       return false;
+     }
+ 
++    auto cacheSize = m_binFile.size();
++    size_t dropped = 0u;
++
+     while (offset < size) {
+       LutKey k;
+       LutEntry e;
++      const size_t entryStart = offset;
+ 
+       if (!readShaderLutEntry(k, e, offset)) {
+-        Logger::warn("Failed to parse cache look-up table.");
+-        return false;
++        // A process killed while the writer appends (Switch: HOME -> Close) leaves a torn
++        // last entry. Keep every complete entry and cut the tail off, rather than
++        // discarding the whole cache and compiling everything again.
++        Logger::warn(str::format("Shader cache: dropping a torn look-up table tail (",
++          size - entryStart, " bytes)"));
++
++        if (!truncateLutLocked(entryStart))
++          return false;
++
++        break;
++      }
++
++      // An entry whose binary lies past the end of the binary file (its tail lost)
++      // would make the first lookup discard the cache: compile that shader again.
++      if (e.offset > cacheSize || e.binarySize > cacheSize - e.offset
++       || e.metadataSize > cacheSize - e.offset - e.binarySize) {
++        dropped += 1u;
++        continue;
+       }
+ 
+       m_lut.insert_or_assign(k, e);
+     }
+ 
+-    auto cacheSize = m_binFile.size();;
++    if (dropped)
++      Logger::warn(str::format("Shader cache: ", dropped, " entries point past the binary file, ignored"));
+ 
+     std::stringstream message;
+     message << "Cache: " << m_lut.size() << " shaders (";
+@@ -252,6 +273,29 @@
+   }
+ 
+ 
++  bool DxvkShaderCache::truncateLutLocked(size_t length) {
++    // util::File cannot truncate: keep the valid prefix, reopen the file
++    // truncated and write the prefix back. Appends continue after it.
++    std::vector<char> prefix(length);
++    size_t offset = 0u;
++
++    if (!readBytes(m_lutFile, prefix.data(), offset, length))
++      return false;
++
++    auto path = m_filePaths.directory + env::PlatformDirSlash + m_filePaths.lutFile;
++
++    auto flags = util::FileFlags(
++      util::FileFlag::AllowRead,
++      util::FileFlag::AllowWrite,
++      util::FileFlag::Truncate,
++      util::FileFlag::Exclusive);
++
++    return m_lutFile.open(path, flags)
++        && writeBytes(m_lutFile, prefix.data(), length)
++        && m_lutFile.flush();
++  }
++
++
+   bool DxvkShaderCache::writeShaderXfbInfo(util::File& stream, const dxbc_spv::ir::IoXfbInfo& xfb) {
+     return writeString(stream, xfb.semanticName)
+         && write(stream, xfb.semanticIndex)
+--- a/src/dxvk/dxvk_shader_cache.h
++++ b/src/dxvk/dxvk_shader_cache.h
+@@ -147,6 +147,8 @@
+ 
+     bool parseLut();
+ 
++    bool truncateLutLocked(size_t length);
++
+     Rc<DxvkIrShader> loadCachedShaderLocked(const LutKey& key, const LutEntry& entry);
+ 
+     bool writeShaderLutEntry(DxvkIrShader& shader, const LutEntry& entry);

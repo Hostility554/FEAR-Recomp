@@ -1,0 +1,4 @@
+*.jpg binary
+*.png binary
+*.patch -text
+*.diff -text

@@ -1,0 +1,28 @@
+F.E.A.R. for Switch 2 (homebrew) - installer
+=============================================
+
+You need your own GOG copy of F.E.A.R. Platinum Collection (PC, v1.08).
+No game files are included here. Only the base game is used (no expansions).
+
+1. Install Python 3 (if you don't have it)
+   https://www.python.org/downloads/  - tick "Add python.exe to PATH".
+
+2. Put the Switch 2 SD card in your PC and double-click prepare_game.bat
+   - Drag your F.E.A.R. game folder into the window, press Enter.
+     GOG folder is usually:
+       C:\GOG Games\F.E.A.R. Platinum Collection
+   - Type the SD card drive (e.g. E:\), press Enter.
+   It copies about 5.2 GB, extracts and prepares the files the port needs,
+   checks them and copies FEAR1.nro. Your game folder is never changed.
+
+3. Put the card back in the Switch 2 and launch FEAR1 from the homebrew loader.
+
+Controls: Plus + Minus = Quick Settings (AIM ASSIST OFF/LOW/STANDARD/HIGH, LOOK SPEED,
+FPS counter, motion blur). L / R switch tabs on the advanced option screens.
+Logs: sdmc:/switch/fear1/fear1.log - attach it to bug reports.
+
+Command line (other OSes, or advanced):
+  python prepare_game.py "<F.E.A.R. folder>" "<SD card root>" --nro FEAR1.nro
+  add --no-copy if the game data is already on the card.
+
+Source and help: https://github.com/Hostility554/FEAR-Recomp

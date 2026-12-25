@@ -1,0 +1,27 @@
+# Game data is never committed
+/F.E.A.R. 2: Project Origin*/
+/game/
+*.pssg
+*.bik
+*.nfs
+
+# Copyrighted box art (NRO icon source/output) -- never committed either
+/assets/
+
+# Build output
+/build/
+/out/
+/generated/
+/generated-modules/
+.DS_Store
+*.xcodeproj/xcuserdata/
+.cache/
+*.log
+/game-files/
+
+# Python tool caches
+__pycache__/
+*.pyc
+
+# Personal local Claude Code settings
+.claude/settings.local.json
